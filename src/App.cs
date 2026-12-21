@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -20,7 +22,7 @@ using Forms=System.Windows.Forms;
 using Icon=System.Drawing.Icon;
 [assembly:AssemblyTitle("Codex 重置提醒")]
 [assembly:AssemblyDescription("Windows 托盘 · 公开预告与本机额度倒计时")]
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.0.1.0")]
 
 namespace ResetWatch
 {
@@ -91,6 +93,8 @@ namespace ResetWatch
             using(var stream=asm.GetManifestResourceStream("Panel.xaml")) win=(Window)XamlReader.Load(stream);
             var scale=Math.Min(1.0,Math.Min(SystemParameters.WorkArea.Height/568.0,SystemParameters.WorkArea.Width/450.0));
             win.Width=450*scale; win.Height=568*scale;
+            using(var image=asm.GetManifestResourceStream("watch.ico"))
+                win.Icon=BitmapFrame.Create(image,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
             settings=Storage.Load();
             reminders=new Reminders(settings,Notify);
             win.Topmost=settings.Pin;
@@ -160,6 +164,10 @@ namespace ResetWatch
         }
         void Quit(){closing=true;Application.Current.Shutdown();}
         void Hide(){win.Hide();}
+        [DllImport("user32.dll")]
+        static extern bool IsWindowVisible(IntPtr handle);
+        [DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr handle,int command);
         void Reveal(int tab)
         {
             var bounds=SystemParameters.WorkArea;
@@ -167,7 +175,13 @@ namespace ResetWatch
                 win.Left=Math.Max(bounds.Left,bounds.Right-win.Width);
                 win.Top=Math.Max(bounds.Top,bounds.Bottom-win.Height);
             }
-            Switch(tab);win.Show();win.Activate();
+            Switch(tab);
+            if(win.WindowState==WindowState.Minimized) win.WindowState=WindowState.Normal;
+            win.Show();
+            // On a hidden login launch, Windows can apply SW_HIDE to the first native ShowWindow call.
+            var handle=new WindowInteropHelper(win).Handle;
+            if(handle!=IntPtr.Zero && !IsWindowVisible(handle)) ShowWindow(handle,5);
+            win.Activate();
             if(!settings.Pin){win.Topmost=true;win.Topmost=false;}
         }
         void Switch(int tab)
