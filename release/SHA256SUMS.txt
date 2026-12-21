@@ -1,0 +1,2 @@
+bdc7f11ceea9321f3b86f27c396bfa9934884d30f7e11721aa4cff2de9b900f0  CodexResetReminder.exe
+8590bf1ebf06601463ec5068ae8caa869bb10b23b0fd474c392702aca3f8be23  CodexResetReminder-v1.0.1-Windows.zip

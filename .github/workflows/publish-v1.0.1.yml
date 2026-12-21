@@ -1,0 +1,30 @@
+name: Publish Windows v1.0.1
+on:
+  push:
+    branches: [publish-v1.0.1]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'zhaocheng-git/codex-reset-reminder-windows' && github.actor == 'zhaocheng-git'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the two Windows downloads
+        run: |
+          set -euo pipefail
+          cp CodexResetReminder.exe release/
+          cd release
+          sha256sum --check SHA256SUMS.txt
+          unzip -p CodexResetReminder-v1.0.1-Windows.zip CodexResetReminder.exe | cmp - CodexResetReminder.exe
+      - name: Publish verified files on the original program commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.0.1 --target 1939804ae06554f05a90779d5f20fd042f0d2fb0 \
+            --title "Codex 重置提醒 v1.0.1 · Windows" --notes-file release/NOTES.md \
+            release/CodexResetReminder.exe release/CodexResetReminder-v1.0.1-Windows.zip release/SHA256SUMS.txt
