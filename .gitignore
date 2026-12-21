@@ -1,0 +1,16 @@
+/data/
+/work/
+*.lnk
+*.tmp
+*.log
+*.pdb
+*.user
+*.suo
+*.jsonl
+.env*
+.vs/
+.vscode/
+obj/
+bin/
+Thumbs.db
+Desktop.ini
